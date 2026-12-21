@@ -78,9 +78,9 @@ inline cudaError_t gpu_mem_info(size_t* free_bytes, size_t* total_bytes) {
         if (basalt::platform::gpu_memory_pages()) {
             size_t nvml_free = 0, nvml_total = 0;
             if (nvml_device_memory(nvml_free, nvml_total)) {
-                // WDDM's per-process budget is the runtime reading; NVML reports the card's free memory and can be
-                // larger than what this process may still allocate.  Never plan above either figure.
-                *free_bytes = std::min({*free_bytes, nvml_free, *total_bytes});
+                // LOCAL PATCH nvml-plan: plan against NVML's card-wide free memory only (the v0.8.0 basis). The WDDM
+                // per-process budget cap leaves an idle card's space unused; planning above it can fail the load.
+                *free_bytes = std::min(nvml_free, *total_bytes);
             }
         }
         return e;
@@ -110,9 +110,10 @@ inline size_t paged_free_after_reserve(size_t runtime_free, size_t nvml_free, si
                                        size_t runtime_floor = kPagedRuntimeFloor) {
     const size_t card_free = std::min(nvml_free, total);
     const size_t after_reserve = card_free > reserve ? card_free - reserve : 0;
-    const size_t rt_reserve = std::min(reserve, runtime_floor);
-    const size_t after_rt = runtime_free > rt_reserve ? runtime_free - rt_reserve : 0;
-    return std::min({after_rt, after_reserve, total});
+    // LOCAL PATCH nvml-plan: drop the WDDM runtime-budget cap (after_rt); plan against NVML free minus the reserve.
+    (void) runtime_free;
+    (void) runtime_floor;
+    return std::min(after_reserve, total);
 }
 
 /// Device memory available for allocations after setting aside `reserve` bytes of unallocated headroom.

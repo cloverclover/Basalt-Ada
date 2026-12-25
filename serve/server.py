@@ -402,6 +402,17 @@ def build_model(a, cfg: dict, logs, multi: bool, known) -> Service:
     template = files["chat_template.jinja"].decode("utf-8") if "chat_template.jinja" in files else \
         (ROOT / "serve/chat_template.jinja").read_text(encoding="utf-8")
     dialect = dialect_for(cfg.get("arch"), template, cfg.get("chat_protocol"))
+    # LOCAL PATCH chat-template-override: BASALT_CHAT_TEMPLATE replaces the template and forces the Jinja path.
+    # The Qwen4 encoder ignores template source, so with an override the protocol must not route to it; a custom
+    # template that merely looks Qwen4's (is_qwen4_template) is honored as Jinja too.
+    override = os.environ.get("BASALT_CHAT_TEMPLATE", "").strip()
+    if override:
+        template = Path(override).read_text(encoding="utf-8")
+        dialect = dialect_for(cfg.get("arch"), template, None)
+        from serve.models.qwen import Qwen
+        from serve.models.qwen4 import Qwen4
+        if isinstance(dialect, Qwen4):
+            dialect = Qwen()
     given = None
     if a.chat_template_file:
         if not dialect.uses_template_source:
@@ -480,6 +491,8 @@ def build_model(a, cfg: dict, logs, multi: bool, known) -> Service:
         has_grammar = True
     if a.chat_template_file:
         print(tagged("model", f"{cfg.get('model_name', 'basalt')}: chat template {a.chat_template_file}"), flush=True)
+    elif override:
+        print(tagged("model", f"{cfg.get('model_name', 'basalt')}: chat template override: {override}"), flush=True)
     elif cfg.get("tokenizer") is not None and "chat_template.jinja" not in files and dialect.uses_template_source:
         print(tagged("model", f"{cfg.get('model_name', 'basalt')}: no chat template in pack; using bundled template"), flush=True)
     svc = Service(engine, tok, given if given is not None else Lazy(lambda: dialect.template(template)),

@@ -1,4 +1,4 @@
-// src/models/hy4flash/pack.cpp - reads the Hy4-flash pack's meta section.
+﻿// src/models/hy4flash/pack.cpp - reads the Hy4-flash pack's meta section.
 #include "models/hy4flash/pack.hpp"
 
 #include "basalt/ggml/ggml.h"
@@ -24,7 +24,14 @@ bool parse_experts_layout(const std::string& text, const Geometry& g, uint64_t s
     std::vector<ELine> elines;
     int seen = 0, version = 0;
     while (std::getline(in, line)) {
-        if (line.rfind("# experts v", 0) == 0) version = std::atoi(line.c_str() + 11);
+        if (line.rfind("# experts v", 0) == 0) {
+            version = std::atoi(line.c_str() + 11);
+            if (version >= 9) {   // v9+ folds the experts through a Hadamard transform; this model has no such path
+                err = "experts.layout: the layout is v" + std::to_string(version) +
+                      "; v9 and later carry Hadamard-folded experts, which this model does not read";
+                return false;
+            }
+        }
         if (line.empty() || line[0] == '#') continue;
         std::istringstream ls(line);
         if (version >= 8 && line.size() > 1 && line[0] == 'e' && (line[1] == ' ' || line[1] == '\t')) {

@@ -67,7 +67,7 @@ bool Verifier::WindowRecorder::post(int64_t step) {
                                        (const float*) v_.nat_xq_, v_.hit_scratch_, dst_buf, cs, gy);
             return;
         }
-        const NativeExpertLayout L = native_expert_layout(f.gu_type, f.d_type, f.n_embd, f.n_ff, 0.0f, f.up_type);
+        const NativeExpertLayout L = native_expert_layout(f);   // carries the Hadamard fold when the layer has one
         native_expert_grouped(L, gp, gs, gn, p_dst, p_tok, cap, cap,
                               v_.nat_xq_, v_.hit_scratch_, dst_buf, cs, gy);
         adapt_experts(l, 0, L, gs, gn, p_dst, v_.hit_scratch_, dst_buf);

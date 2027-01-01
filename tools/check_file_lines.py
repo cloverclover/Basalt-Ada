@@ -72,8 +72,10 @@ def vendored(path: str) -> bool:
 def legacy(root: pathlib.Path) -> dict[str, int]:
     """tools/file_lines.allow: the legacy files over the limit and their allowed counts."""
     allow = {}
-    text = (root / "tools" / "file_lines.allow").read_text(encoding="utf-8")
-    for line in text.splitlines():
+    path = root / "tools" / "file_lines.allow"
+    if not path.is_file():
+        return allow
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue

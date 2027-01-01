@@ -1,4 +1,4 @@
-"""Tests for check_file_lines: what counts as source, the limit, the vendored exemption and its ties to the tree."""
+﻿"""Tests for check_file_lines: what counts as source, the limit, the vendored exemption and its ties to the tree."""
 import subprocess
 import sys
 import tempfile
@@ -83,6 +83,26 @@ class Limit(unittest.TestCase):
         found = cfl.problems(self.root, [f for f in PRESENT if not cfl.under(f, gone)], LICENSES)
         self.assertEqual(found, [f"{gone}: listed as vendored but no tracked file is there"])
 
+    def test_a_legacy_file_listed_in_the_allow_passes_until_it_grows_past_its_count(self):
+        (self.root / "tools").mkdir(exist_ok=True); (self.root / "tools" / "file_lines.allow").write_text(f"{cfl.LIMIT + 50} src/legacy.cpp\n", encoding="utf-8")
+        self.write("src/legacy.cpp", cfl.LIMIT + 50)
+        self.assertEqual(self.found("src/legacy.cpp"), [])
+        self.write("src/legacy.cpp", cfl.LIMIT + 51)
+        self.assertEqual(self.found("src/legacy.cpp"),
+                         [f"src/legacy.cpp: {cfl.LIMIT + 51} lines (the limit is {cfl.LIMIT + 50})"])
+
+    def test_a_legacy_file_that_shrinks_to_the_limit_must_be_removed_from_the_allow(self):
+        (self.root / "tools").mkdir(exist_ok=True); (self.root / "tools" / "file_lines.allow").write_text(f"{cfl.LIMIT + 50} src/legacy.cpp\n", encoding="utf-8")
+        self.write("src/legacy.cpp", cfl.LIMIT)
+        found = self.found("src/legacy.cpp")
+        self.assertEqual(len(found), 1)
+        self.assertIn("lower or remove it in tools/file_lines.allow", found[0])
+
+    def test_a_stale_allow_entry_fails(self):
+        (self.root / "tools").mkdir(exist_ok=True); (self.root / "tools" / "file_lines.allow").write_text("1200 src/gone.cpp\n", encoding="utf-8")
+        found = self.found()
+        self.assertEqual(found, ["src/gone.cpp: listed in tools/file_lines.allow but it is not a tracked source file over the limit"])
+
 
 class Tree(unittest.TestCase):
     """The lists against this checkout; the line counts themselves are the CI step's job."""
@@ -115,3 +135,4 @@ class Tree(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -3,6 +3,7 @@
 # Pull requests run the same jobs as main, and ci-ok, the main ruleset's required check, sums them up. A pull
 # request that changes no native code (only the Python server, Python tools, pyproject.toml and uv.lock or Markdown) runs lint alone: the builds need a
 # C++/CUDA/CMake file, a test, a tool a CPU test runs, or the CI files themselves. Fork pull requests get a read-only token and no secrets (none are used).
+# The builds wait on lint: a lint failure skips them instead of burning a 240-minute matrix.
 # No GPU is available: the engine is compiled for the runner's own architecture (sm_120 on x64, sm_121 on Arm64) and only the
 # `cpu`-labelled tests run.
 on:
@@ -126,7 +127,7 @@ jobs:
         run: python -m unittest discover -s tools/migrations -p "test_*.py"
 
   build-test:
-    needs: changes
+    needs: [changes, lint]
     if: needs.changes.outputs.native == 'true'
     strategy:
       fail-fast: false
@@ -217,7 +218,7 @@ jobs:
 
   # A build of one model compiles and tests none of the others (-DBASALT_MODELS).
   build-single-model:
-    needs: changes
+    needs: [changes, lint]
     if: needs.changes.outputs.native == 'true' && needs.changes.outputs.models != '[]'
     strategy:
       fail-fast: false

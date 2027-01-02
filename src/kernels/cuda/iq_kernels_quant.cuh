@@ -71,6 +71,7 @@ __global__ void swiglu_entries_kernel(const float* __restrict__ gate, const floa
     if (i >= n) return;
     const float g = gate[i];
     h[i] = (g / (1.0f + __expf(-g))) * up[i];
+}
 
 // hadamard_rows_kernel then quantize_q8_1_kernel in one pass: a block of 32 | block values is whole q8_1 blocks.
 // The rotated value is rounded on its own (__fmul_rn) before q8_1_store, as it was when it went through memory.

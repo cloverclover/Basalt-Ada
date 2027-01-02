@@ -691,7 +691,6 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
                                                 basalt::kernels::native_expert_gu_signs(fmt_hm), d_q8_, s);
         else
             basalt::kernels::quantize_q8_1_rows(d_x_, n_tok, n_embd_, d_q8_, s, lead_fm_);
-        basalt::kernels::native_grouped_set_mma_hint(rows >= 2 * groups);   // several entries per expert
         const bool dep_prev = basalt::kernels::native_grouped_set_dependents(false);
         basalt::kernels::native_expert_grouped(L, dm.ptr, dm.start, dm.count, dm.dst, dm.tok, groups, rows, d_q8_,
                                                d_scratch_, d_out_, s);

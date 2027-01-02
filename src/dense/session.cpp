@@ -1,4 +1,4 @@
-// src/dense/session.cpp - a dense session's state on its cards (init_state, drop_graphs, free_state), the session's start,
+﻿// src/dense/session.cpp - a dense session's state on its cards (init_state, drop_graphs, free_state), the session's start,
 // and make_session.
 #include "session_internal.hpp"
 #include "basalt/program/community_row.hpp"
@@ -242,7 +242,7 @@ model::Result Session::replay_lptune(int64_t pos) {
 bool Session::init(std::string& err) {
     if (m_.o.lptune_strength > 0.f) {
         constexpr size_t header = 288, payload = 48 * 48 * 128 * 129 * sizeof(float);
-        std::ifstream f(std::filesystem::u8path(m_.o.lptune_file), std::ios::binary);
+        std::ifstream f(std::filesystem::path(m_.o.lptune_file), std::ios::binary);
         std::string bytes(header + payload, '\0');
         if (!f.read(bytes.data(), (std::streamsize)bytes.size()) || f.peek() != std::ifstream::traits_type::eof() ||
             basalt::program::sha256_hex(bytes) != "2f7da371c4c2ed3d7c440b36f830f39e708ab0a90a58930f6c43777384adb195") {

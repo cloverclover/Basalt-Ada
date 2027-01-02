@@ -1,4 +1,4 @@
-#include "session.hpp"
+﻿#include "session.hpp"
 #include "../decode/session_internal.hpp"
 #include "basalt/core/device_copy.hpp"
 #include "basalt/log.hpp"
@@ -25,7 +25,7 @@ bool Engine::load_lptune(std::string& error) {
         return true;
     }
     namespace fs = std::filesystem;
-    const auto path = o.lptune_file.empty() ? fs::u8path(o.model).parent_path() / "lptune.safetensors" : fs::u8path(o.lptune_file);
+    const auto path = o.lptune_file.empty() ? fs::path(o.model).parent_path() / "lptune.safetensors" : fs::path(o.lptune_file);
     // A digest over the complete published file pins the header, dtype, offsets,
     // head order, B/G shapes and values before a single byte reaches CUDA.
     constexpr size_t header = 288, payload = 30 * 32 * 128 * (128 + 1) * sizeof(float);

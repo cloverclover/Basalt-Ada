@@ -1,4 +1,4 @@
-// src/models/qwen35/loaded.cpp - the Qwen3.5 loader's members: planning, loading, card splits and the sessions it makes.
+﻿// src/models/qwen35/loaded.cpp - the Qwen3.5 loader's members: planning, loading, card splits and the sessions it makes.
 #include "models/qwen35/loaded.hpp"
 #include "models/qwen35/sizing.hpp"
 #include "basalt/core/alloc_granule.hpp"
@@ -193,7 +193,7 @@ bool Loaded::plan_load(const model::LoadRequest& req, core::LoadPlan& reads, std
         }
         // an empty file selects the adapter beside the pack, as the CLI and the flag reader do
         o.lptune_file = req.lptune_file.empty()
-                            ? (std::filesystem::u8path(path).parent_path() / "lptune.safetensors").string()
+                            ? (std::filesystem::path(path).parent_path() / "lptune.safetensors").string()
                             : req.lptune_file;
         o.lptune_strength = req.lptune_strength;
     }

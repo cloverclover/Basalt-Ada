@@ -147,7 +147,9 @@ python tools/convert/convert.py \
 
 # 3. 对源验证
 python tools/convert/convert.py --verify Qwen3.8-Flash-Next-Gyro-S.basalt \
-  --gguf <noPLE> --gguf <PLE> --mmproj <mmproj>
+  --gguf Qwen3.8-Flash-Next-Gyro-S-TQ1_0-noPLE.gguf \
+  --gguf Qwen3.8-Flash-Next-PLE-IQ4_NL-GyroS.gguf \
+  --mmproj mmproj-Qwen3.8-Flash-Next-BF16.gguf
 ```
 
 结果：16 段、62,220,262,445 字节；verify 比对 1224 个张量、0 差异、每段 sha256 ok，耗时

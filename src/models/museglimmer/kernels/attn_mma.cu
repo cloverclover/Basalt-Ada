@@ -73,6 +73,7 @@ struct RawLayout {
     static constexpr int kRow = kFrag ? C::kRowF : HD;   // a raw row's bytes
     [[maybe_unused]] static constexpr int kCodes = kFrag ? C::kRawCodesF : C::kRawCodes;   // some variants never read it
     static constexpr int kStage = kFrag ? C::kRawF : C::kRaw;
+    static_assert(kCodes >= 0, "kCodes is read by the variants that use it");
     static constexpr int kOff = kFrag ? 0 : 2 * C::kTile;   // the raw stages' offset
 };
 

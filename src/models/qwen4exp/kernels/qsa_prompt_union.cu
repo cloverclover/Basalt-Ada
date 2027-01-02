@@ -138,6 +138,10 @@ __global__ void __launch_bounds__(256) union_kernel(const int32_t* __restrict__ 
 constexpr bool kIntegerQk = true;
 #else
 constexpr bool kIntegerQk = false;
+// The i8 kernel is Ada-only; the references below still name it and its shared memory, so give them something to name.
+struct UnionI8Smem { char pad[1]; };
+template <bool GATE, bool BF>
+__global__ void union_attn_i8_kernel() {}
 #endif
 #include "qsa_prompt_union_split_d.cuh"
 #include "qsa_prompt_union_nvfp4.cuh"

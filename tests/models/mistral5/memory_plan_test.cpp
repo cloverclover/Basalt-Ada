@@ -69,7 +69,7 @@ bool open_pack(const std::string& path, Pack& p, std::string&) {
     p.geo.n_used = 10;
     p.geo.n_latent = 768;
     p.geo.context_length = 262144;
-    p.experts.assign(layers, ExpertLayer{39, 39, 0, blob});
+    p.experts.assign(layers, ExpertLayer{39, 39, 0, blob, {}});
     for (const char* name : {"output", "output_norm", "readout"}) p.tensors[name].bytes = 4096;
     p.tensors["token_embd"].bytes = GiB;   // page-locked beside the tier
     return true;

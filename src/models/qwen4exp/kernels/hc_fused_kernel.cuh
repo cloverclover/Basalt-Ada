@@ -83,7 +83,10 @@ __global__ void __launch_bounds__(THREADS, 1) hc_fused_kernel(const __grid_const
     if (L.early == 2) pdl_launch_dependents();
     stamp<DBG>(dbg, b, 1, tid);
 #if __CUDA_ARCH__ >= 900
-    unsigned up_ph = 0, rt_ph = 0;
+    unsigned up_ph = 0;
+#ifndef HC_FUSED_VARIANT   // another width's read has no router part, and with it the phases
+    unsigned rt_ph = 0;
+#endif
 #endif
     unsigned dn_ph = 0, lo_ph = 0;
     while (item < it.end) {

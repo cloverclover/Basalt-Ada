@@ -66,31 +66,69 @@ conflict or a build failure in the first pass:
 6. **ci.yml ordering.** The fork gates `build-test` and `build-single-model` on
    `needs: [changes, lint]` so a lint failure skips the 240-minute matrix.
 
-## The fix commits, in order (what each one was)
+## The problems the first pass hit, and how each was solved
 
-After `d19659f7b`, the branch needed these to get CI green (run 53261769402 was 15/17;
-`14e48ecc0` took it to 18/18):
+After `d19659f7b`, CI failed in waves; each wave's symptom, cause and fix:
 
-- `f98d80d98` platform-boundary allowlist (session_write's WorkingSetCopy guard,
-  expert_tier_grow_test's Windows file lock).
-- `780ce1c55` file-length allowlist + `check_file_lines.py` support for a missing allow file.
-- `9a8287e9c` workflow restore, lint gate, FP4 test bodies skipped on tensor-core builds.
-- `b9f871b6c` the four compile errors the restored CI exposed: `quant.cuh` brace, tq
-  includes, mbar prims, -Werror nits.
-- `4395d8ea4` concurrency test race: the waiting request may already be answering when the
-  queue is read.
-- `e5d60d5d0` one `swiglu_entries_kernel` (the PR and the fork each defined one), and the
-  trellis LUT header where the device dot reads it.
-- `72e1bce93` four errors GCC 13 / nvcc 13 raise on the fork's own code: u8path, the removed
-  mma_hint call, a tag, `kCodes` static_assert.
-- `9dd16a71a` the last four CC>=90 and -Werror errors: qsa stubs, `rt_ph`, `kCodes`
-  static_assert, ExpertLayer init.
-- `14e48ecc0` the frozen lambda's `what` parameter is unused too when the hash is compiled
-  out (`(void) what;`).
+**Lint wave (run on `d19659f7b`):**
+- Platform boundary: two pre-existing fork files trip `check_platform_boundary.sh`
+  (session_write's WorkingSetCopy guard, expert_tier_grow_test's Windows file lock). Fixed by
+  allowing them in `tools/platform_boundary.allow` (`f98d80d98`).
+- File length: eleven over-limit files the deleted ci.yml never checked. New
+  `tools/file_lines.allow` + `check_file_lines.py` support; counts only go down
+  (`780ce1c55`). The check must also tolerate a missing allow file (the tests' temporary
+  trees have none), and the Web UI test's `drawHw` reads the build commit from `eng.commit`
+  because bare `commit` is undefined in its VM (`1a340acbb`).
+
+**Workflow wave:** the fork deleted the upstream-only workflows but
+`tools/test_community_*` and `test_llm_review` read them. Restore ci.yml plus review,
+community-review, community-sync, ui-screenshot, pr-labels, close-inactive, community,
+release-discord from `134b43880^`; gate build-test and build-single-model on
+`needs: [changes, lint]`; skip moe_fp4_ada_test.cpp's bodies when `BASALT_CUDA_CC >= 100`
+skips them in main, which failed -Werror=unused-function on Arm and single-model builds
+(`9a8287e9c`).
+
+**Compile wave 1 (the restored CI's four errors, `b9f871b6c`):**
+- `iq_kernels_quant.cuh` lost `swiglu_entries_kernel`'s closing brace in the conflict
+  resolution.
+- `iq_kernels_vecdot.cuh` and `iq_mmvq.cu` need `ggml_common_tq.h` for the trellis block
+  types.
+- `mid_chain.cu`'s split mbarrier init lives in `hc_fused_prims.cuh`.
+- Two -Werror nits in the mistral5 and qwen4exp parity tests.
+
+**Test wave (`4395d8ea4`):** the concurrency test read /metrics twice — wait_for and the
+assertion — and a fast slot handoff moved the queued request to answering in between. The
+test's point is that a later request waits while the system generates, not its exact
+sub-state; assert on that instead.
+
+**Compile wave 2 (duplicate definitions, `e5d60d5d0`):** the PR added
+`swiglu_entries_kernel` to `iq_kernels_down.cuh` while the fork had it in
+`iq_kernels_quant.cuh`; only `iq_kernels.cu` calls it, so the down.cuh copy goes.
+`iq_kernels_vecdot.cuh` and `iq_kernels_multi.cuh` need `tq_lut_i8.cuh` for
+`tq_lut_i8`/`TQ_LUT_I8_SCALE`.
+
+**Compile wave 3 (GCC 13 / nvcc 13 on the fork's own code, `72e1bce93`):**
+- `u8path` is deprecated on GCC 13: `fs::path` takes the narrow string as-is.
+- The PR's `native_grouped_set_mma_hint` call predates upstream #4969, which removed the
+  hint; the kernel decides on its own now — remove the call.
+- `hc_fused_kernel.cuh`'s tag lives only in the router part, and `attn_mma.cu`'s `kCodes`
+  is unread in some variants: both marked for the variants that do not use them.
+
+**Compile wave 4 (CC>=90 and -Werror, `9dd16a71a`):**
+- `qsa_prompt_union.cu` names the Ada-only i8 kernel and its shared memory on every arch:
+  stubs for the else branch.
+- `hc_fused_kernel.cuh`'s `rt_ph` lives only in the router part.
+- `attn_mma.cu`'s `kCodes`: a static_assert reads it in the variants that do not.
+- `memory_plan_test.cpp`'s ExpertLayer aggregate missed the layout member the PR added.
+
+**Last one (`14e48ecc0`):** the frozen lambda's `what` parameter is unused too when the
+hash is compiled out — `(void) what;` beside `(void) want;`.
 
 Recurring failure classes to expect again: **unused parameters under -Werror on GCC 13**
 (void the parameter), **CC>=90 guards** around code the fork compiles for sm_89 too, and
-**duplicate definitions** where the PR and the fork each added the same kernel.
+**duplicate definitions** where the PR and the fork each added the same kernel. CI run
+53261769402 was 15/17 with only the two ubuntu build-tests and mistral5 failing;
+`14e48ecc0` took it to 18/18.
 
 ## After the port: the converter change
 

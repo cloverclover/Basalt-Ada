@@ -15,6 +15,7 @@
 #define GGML_COMMON_IMPL_CUDA
 #include "basalt/ggml/ggml_common.h"
 #include "basalt/ggml/ggml_common_tq.h"   // APR trellis block types (TqInfo below)
+#include "tq_lut_i8.cuh"                  // int8 copy of the trellis codebook, for the device dot
 
 #include <cstdint>
 #include <cstdlib>

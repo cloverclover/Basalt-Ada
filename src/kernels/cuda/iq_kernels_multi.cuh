@@ -13,6 +13,7 @@
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
 #include "basalt/ggml/ggml_common.h"
+#include "tq_lut_i8.cuh"                  // the int8 trellis codebook the device dot reads
 
 #include <cstdint>
 

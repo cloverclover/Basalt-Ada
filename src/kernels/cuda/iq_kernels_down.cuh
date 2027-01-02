@@ -49,13 +49,6 @@ __global__ void hadamard_rows_kernel(const T* __restrict__ x, T* __restrict__ y,
     if (signs) v *= signs[col];
     st_f<T>(y + at, __fmul_rn(hadamard_block_sm(v, hbuf, i, n), scale));
 }
-__global__ void swiglu_entries_kernel(const float* __restrict__ gate, const float* __restrict__ up, float* __restrict__ h,
-                                      long long n) {
-    const long long i = (long long) blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n) return;
-    const float g = gate[i];
-    h[i] = (g / (1.0f + __expf(-g))) * up[i];
-}
 
 template<int TD>
 __global__ void __launch_bounds__(256) native_down_kernel(const unsigned long long* __restrict__ grp_ptr,

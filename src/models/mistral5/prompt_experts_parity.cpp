@@ -185,7 +185,7 @@ int main() {
     // the whole-layer product's bits against those it was frozen at (FNV-1a); the
     // kernel is checked against double precision by moe_mxfp8_test, and every run below is checked against this one
     const auto frozen = [&](const char* what, uint64_t want) {
-        (void) want;
+        (void) what; (void) want;
 #if BASALT_CUDA_CC < 100
         uint64_t hash = 1469598103934665603ull;
         for (size_t i = 0; i < n_out * 4; ++i) hash = (hash ^ reinterpret_cast<const uint8_t*>(whole.data())[i]) * 1099511628211ull;

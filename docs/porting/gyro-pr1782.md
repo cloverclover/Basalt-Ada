@@ -6,6 +6,25 @@ converter changes that came after it, and the exact recipe that converted and ve
 Gyro-S pack. Read it before touching the diff; most of the first pass's failures were
 fork-specific and are listed here so they do not have to be rediscovered.
 
+## Source of truth (offline)
+
+- The PR: `jesdga95/basalt#1782`, "gyro: APR trellis experts (ggml 144-149) and the folded
+  layer, for the Gyro-S, M and L packs", by BleynChannel. Closed unmerged; base
+  `65d473503`, head `e9e602ecc` (branch `gyro-squashed-pr`), 14 commits, 56 files,
+  +3854/-86.
+- Its full diff is committed next to this file as `docs/porting/pr1782.diff`. If the PR
+  disappears from GitHub, that file plus the ported commits below are everything needed:
+  re-apply the diff onto the new upstream with `git apply --3way`, then replay the fix
+  commits' ideas (the list under "The fix commits") against whatever the new tree raises.
+- The first port itself lives on this branch: `d19659f7b` (the apply) through `b0e4c623b`
+  (this document). `git show d19659f7b` is the resolved result of the first pass and the
+  fastest reference for how each conflict was settled.
+- The PR body (review round) records four fixes that are part of the diff: the IQ1
+  stage-grid branch's missing return in `iq_kernels_multi.cuh`, `experts.hadamard` read in
+  one shared place (`expert_layout.cpp`), the layout owning the sign vectors through a
+  `shared_ptr` (a second load used to dangle them), and the per-model layout readers
+  (glm5next, deepseek41, hy4flash) refusing layout v9 at the header.
+
 ## What the PR adds
 
 - ggml types 144-149: the APR trellis expert encodings `TQ2_T`, `TQK6`, `TQK7`, `TQP5`,

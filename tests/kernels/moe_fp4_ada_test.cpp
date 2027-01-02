@@ -23,6 +23,7 @@ namespace fp4 = basalt::prefill::fp4;
 #define CK(x) do { cudaError_t e_ = (x); if (e_) { std::printf("CUDA %s @%d\n", cudaGetErrorString(e_), __LINE__); std::exit(1); } } while (0)
 
 namespace {
+#if BASALT_CUDA_CC < 100   // the FP4 tensor-core builds skip these in main; unused functions would fail -Werror
 
 struct Dev {
     void* p = nullptr;
@@ -312,6 +313,7 @@ int chunked_experts_flat() {
     return bad != 0;
 }
 
+#endif
 }  // namespace
 
 int main(int argc, char** argv) {

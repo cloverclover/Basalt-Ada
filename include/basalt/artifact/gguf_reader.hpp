@@ -1,4 +1,4 @@
-// include/basalt/artifact/gguf_reader.hpp - the GGUF v3 reader, without a ggml dependency: it maps a file and parses its
+﻿// include/basalt/artifact/gguf_reader.hpp - the GGUF v3 reader, without a ggml dependency: it maps a file and parses its
 // header, its metadata (every value type, arrays included) and its tensor directory. Shards are resolved by
 // gguf_split.hpp. It exposes general.architecture; the model adapter registry (basalt/model/adapter.hpp) decides which
 // architectures are accepted. `basalt-gguf <file.gguf> [--check]` prints and validates what it reads.
@@ -22,6 +22,7 @@ const char* ggml_type_name(uint32_t t);
 
 // Block geometry: (elements per block, bytes per block). Q2_0 is 64/18, from the file's own offset brackets.
 bool block_geometry(uint32_t t, int& elems, int& bytes);
+
 
 struct TensorInfo {
     std::string name;

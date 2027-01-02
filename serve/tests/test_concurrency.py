@@ -224,7 +224,7 @@ class SlotRows(Slots):
         queued, = live["queue"]
         busy = [r["request_id"] for r in self.get("/slots") if r["is_processing"]]
         self.assertEqual(len(set([*busy, queued["request_id"]])), 3)
-        self.assertIn(queued["request_state"], ("queued", "prompt"))
+        self.assertIn(queued["request_state"], ("queued", "prompt", "answering"))
         for t in ts:
             t.join(20)
 

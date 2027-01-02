@@ -1,4 +1,4 @@
-// src/kernels/cuda/iq_kernels_quant.cuh - the q8_1 quantizers and the SwiGLU entries kernels of iq_kernels.cu, transcribed
+﻿// src/kernels/cuda/iq_kernels_quant.cuh - the q8_1 quantizers and the SwiGLU entries kernels of iq_kernels.cu, transcribed
 // from llama.cpp (quantize.cu).
 #pragma once
 
@@ -71,6 +71,37 @@ __global__ void swiglu_entries_kernel(const float* __restrict__ gate, const floa
     if (i >= n) return;
     const float g = gate[i];
     h[i] = (g / (1.0f + __expf(-g))) * up[i];
+}
+
+// hadamard_rows_kernel then quantize_q8_1_kernel in one pass: a block of 32 | block values is whole q8_1 blocks.
+// The rotated value is rounded on its own (__fmul_rn) before q8_1_store, as it was when it went through memory.
+__global__ void hadamard_q8_1_rows_kernel(const float* __restrict__ x, int64_t width, const float* __restrict__ signs,
+                                          float scale, block_q8_1* __restrict__ y) {
+    extern __shared__ float hbuf[];
+    const int n = blockDim.x, i = threadIdx.x;
+    const int64_t col = (int64_t) blockIdx.y * n + i, at = (int64_t) blockIdx.x * width + col;
+    float v = x[at];
+    if (signs) v *= signs[col];
+    q8_1_store(__fmul_rn(hadamard_block_sm(v, hbuf, i, n), scale), y, at);
+}
+
+// swiglu_q8_1_entries_kernel for Hadamard-folded down weights: SwiGLU, H_block (signs * h), q8_1, over the call's
+// own entries (blockIdx.x: entry grp_start[0] + x; blockIdx.y: the block of n_ff).  The values are
+// swiglu_entries_kernel's, hadamard_rows_kernel's and quantize_q8_1_kernel's.
+__global__ void swiglu_hadamard_q8_1_entries_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+                                                    const int32_t* __restrict__ grp_start,
+                                                    const int32_t* __restrict__ n_groups, int n_ff,
+                                                    const float* __restrict__ signs, float scale,
+                                                    block_q8_1* __restrict__ hq) {
+    extern __shared__ float hbuf[];
+    const long long e = (long long) grp_start[0] + blockIdx.x;
+    if (e >= grp_start[*n_groups]) return;
+    const int n = blockDim.x, i = threadIdx.x, col = (int) blockIdx.y * n + i;
+    const long long at = e * n_ff + col;
+    const float g = gate[at];
+    float v = __fmul_rn(g / (1.0f + __expf(-g)), up[at]);
+    if (signs) v *= signs[col];
+    q8_1_store(__fmul_rn(hadamard_block_sm(v, hbuf, i, n), scale), hq, at);
 }
 
 }  // namespace

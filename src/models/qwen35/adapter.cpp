@@ -1,4 +1,4 @@
-// src/models/qwen35/adapter.cpp - the Qwen3.5-family dense hybrid (Qwen3.8-27B): registers the architecture and hands out its loader.
+﻿// src/models/qwen35/adapter.cpp - the Qwen3.5-family dense hybrid (Qwen3.8-27B): registers the architecture and hands out its loader.
 #include "models/qwen35/loaded.hpp"
 #include "basalt/model/flag_table.hpp"
 #include "basalt/model/flags.hpp"
@@ -91,7 +91,7 @@ public:
             if (o.lptune_strength > 0) o.lossy.push_back({"--lptune", "the learned edit changes the recurrent state the response continues from"});
             if (moe_) return 2;
             if (o.lptune_file.empty()) {
-                o.lptune_file = (std::filesystem::u8path(o.model).parent_path() / "lptune.safetensors").string();
+                o.lptune_file = (std::filesystem::path(o.model).parent_path() / "lptune.safetensors").string();
             }
         }
         if (const auto code = model::check_kv(kv_formats(), o.kv, "basalt qwen35")) return code;

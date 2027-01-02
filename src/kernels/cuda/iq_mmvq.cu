@@ -12,6 +12,7 @@
 #define GGML_COMMON_DECL_CUDA
 #define GGML_COMMON_IMPL_CUDA
 #include "basalt/ggml/ggml_common.h"
+#include "basalt/ggml/ggml_common_tq.h"   // APR trellis block types (dq_tq in iq_kernels_dequant.cuh)
 
 #include <cstdint>
 #include <cstdlib>

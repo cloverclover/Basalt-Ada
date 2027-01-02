@@ -398,6 +398,8 @@ def convert(a) -> None:
             if experts is not None:
                 job.chunks("experts", experts.chunks(), experts.total)
                 job.bytes("experts.layout", experts.layout_text())
+                if experts.hadamard is not None:
+                    job.bytes("experts.hadamard", experts.hadamard)
             t = time.time()
             gguf_parts = []
             gguf_meta = []

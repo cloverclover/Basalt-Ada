@@ -8,7 +8,8 @@ data and binary files (DATA, DATA_NAMES) have no limit. A tracked file in neithe
 classified here, so a new kind of file cannot pass unseen.
 
 The one exemption is vendored third-party code: the paths in VENDORED, each of which THIRD_PARTY_LICENSES must name.
-A directory there is exempt as a whole except Basalt's own files inside it (OWN).
+A directory there is exempt as a whole except Basalt's own files inside it (OWN). tools/file_lines.allow lists the
+legacy files still over the limit, with their line counts; a count may only go down, as in tools/platform_boundary.allow.
 """
 import pathlib
 import subprocess
@@ -68,6 +69,21 @@ def vendored(path: str) -> bool:
     return path not in OWN and any(under(path, v) for v in VENDORED)
 
 
+def legacy(root: pathlib.Path) -> dict[str, int]:
+    """tools/file_lines.allow: the legacy files over the limit and their allowed counts."""
+    allow = {}
+    path = root / "tools" / "file_lines.allow"
+    if not path.is_file():
+        return allow
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        count, path = line.split(None, 1)
+        allow[path] = int(count)
+    return allow
+
+
 def line_count(path: pathlib.Path) -> int:
     return path.read_bytes().count(b"\n")
 
@@ -75,6 +91,7 @@ def line_count(path: pathlib.Path) -> int:
 def problems(root: pathlib.Path, files: list[str], licenses: str) -> list[str]:
     """What fails the check for the tracked `files` of the tree at `root`, one line each."""
     out = []
+    allow = legacy(root)
     for v in VENDORED:
         if v not in licenses:
             out.append(f"{v}: listed as vendored but THIRD_PARTY_LICENSES does not name it")
@@ -84,15 +101,23 @@ def problems(root: pathlib.Path, files: list[str], licenses: str) -> list[str]:
         if own not in files:
             out.append(f"{own}: listed as Basalt's own file in a vendored directory but it is not tracked")
     long = []
+    seen = set()
     for f in files:
         k = kind(f)
         if k is None:
             out.append(f"{f}: unclassified file type: add it to SOURCE or DATA in tools/check_file_lines.py")
         elif k == "source" and not vendored(f) and (root / f).is_file():
             n = line_count(root / f)
-            if n > LIMIT:
-                long.append((n, f))
-    out += [f"{f}: {n} lines (the limit is {LIMIT})" for n, f in sorted(long, key=lambda x: (-x[0], x[1]))]
+            seen.add(f)
+            limit = allow.get(f, LIMIT)
+            if n > limit:
+                long.append((n, f, limit))
+            elif f in allow and n <= LIMIT:
+                out.append(f"{f}: is down to {n} lines (allowlist says {allow[f]}); lower or remove it in tools/file_lines.allow")
+    for path, count in sorted(allow.items()):
+        if path not in seen:
+            out.append(f"{path}: listed in tools/file_lines.allow but it is not a tracked source file over the limit")
+    out += [f"{f}: {n} lines (the limit is {limit})" for n, f, limit in sorted(long, key=lambda x: (-x[0], x[1]))]
     return out
 
 

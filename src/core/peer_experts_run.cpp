@@ -683,7 +683,14 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
         tile_experts(L, (int) n_expert_, dm, rows, d_q8_, d_scratch_, d_out_, s);
         if (!add_adapters(L, true, d_meta_, n_tok * k, ids, k, rows, err)) return false;
     } else {
-        basalt::kernels::quantize_q8_1_rows(d_x_, n_tok, n_embd_, d_q8_, s, lead_fm_);
+        // APR: a Hadamard-folded layer rotates its input before the q8_1 quantizer, never after
+        const auto& lay_hm = basalt::kernels::cpu::expert_layout();
+        const auto& fmt_hm = lay_hm.fmt[(size_t) layer];
+        if (fmt_hm.had_gu)
+            basalt::kernels::hadamard_q8_1_rows(d_x_, n_tok, n_embd_, fmt_hm.had_block,
+                                                basalt::kernels::native_expert_gu_signs(fmt_hm), d_q8_, s);
+        else
+            basalt::kernels::quantize_q8_1_rows(d_x_, n_tok, n_embd_, d_q8_, s, lead_fm_);
         const bool dep_prev = basalt::kernels::native_grouped_set_dependents(false);
         basalt::kernels::native_expert_grouped(L, dm.ptr, dm.start, dm.count, dm.dst, dm.tok, groups, rows, d_q8_,
                                                d_scratch_, d_out_, s);

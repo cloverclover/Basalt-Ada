@@ -1,0 +1,12 @@
+# Legacy source files over the 1000-line limit: <count> <path>. Counts only go down; new code stays under the limit.
+1182 src/models/museglimmer/model.cpp
+1136 src/prefill/moe_mxfp8.cu
+1056 src/prefill/q8_gemm.cu
+1055 tools/convert/model_sections.py
+1043 tests/models/qwen4exp/prefill/prefill_fp4_test.cpp
+1031 src/kernels/cpu/iq_avx2_rows.inc
+1031 src/models/mistral5/prompt.cpp
+1015 src/models/deepseek41/model.cpp
+1011 src/models/qwen4exp/kernels/i8p_head.cu
+1009 tests/core/file_expert_source_test.cpp
+1008 src/models/mistral5/kernels/kernels_parity.cpp

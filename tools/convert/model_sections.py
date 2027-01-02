@@ -139,6 +139,10 @@ def check_split(files) -> None:
     if "general.architecture" not in meta0:
         raise ConvertError(f"{files[0].path.name} has no general.architecture; the first shard of a split model "
                            "carries the metadata")
+    # A model whose files carry no split keys at all is one model spread over them: the encoder wrote the backbone
+    # and its tables as separate files without declaring a split, and nothing else about them is a shard.
+    if all("split.count" not in g.metadata for g in files):
+        return
     # An architecture-owned tensor may be supplied as a separate companion.
     # Validate the backbone in its own split frame before accepting the table.
     body = files[:-1]
